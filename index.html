@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سامانه هوشمند تحلیل، امتیازدهی و اولویت‌بندی لاین‌های بالینی</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            slateDark: '#0F172A',
+            clinicalTeal: '#0D9488',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      font-family: 'Vazirmatn', system-ui, sans-serif;
+    }
+    body {
+      background-color: #F8FAFC;
+      color: #1E293B;
+      font-feature-settings: "tnum";
+      font-variant-numeric: tabular-nums;
+    }
+    .tabular-nums {
+      font-feature-settings: "tnum";
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    /* Custom range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563EB;
+      cursor: pointer;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    .sticky-col {
+      position: sticky;
+      right: 0;
+      z-index: 10;
+    }
+    .drag-over {
+      border-color: #2563EB !important;
+      background-color: #EFF6FF !important;
+      transform: scale(1.01);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Executive Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-lg sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand & Title -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-500 to-blue-600 flex items-center justify-center shadow-md shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+                سامانه هوشمند تحلیل و اولویت‌بندی لاین‌های بالینی
+              </h1>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30">
+                ورودی بهمن • ۱۲ لاین • ۱۶ عضو
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">
+              مقایسه ۲۴ ماهه استیودنتی و اکسترنی، امتیازدهی چندمعیاره و اجماع گروهی (Borda Count)
+            </p>
+          </div>
+        </div>
+
+        <!-- Quick KPI Summary Pills -->
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl px-3 py-1.5 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span class="text-xs text-slate-400">برترین لاین فعلی:</span>
+            <span id="header-top-line" class="text-xs sm:text-sm font-extrabold text-emerald-400 tabular-nums">لاین -</span>
+          </div>
+          <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl px-3 py-1.5 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+            <span class="text-xs text-slate-400">آرای ثبت‌شده گروه:</span>
+            <span id="header-vote-count" class="text-xs sm:text-sm font-extrabold text-blue-300 tabular-nums">۰ از ۱۶</span>
+          </div>
+          <button onclick="openScoreModal(null)" class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span class="hidden sm:inline">راهنمای سریع</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 mt-4 overflow-x-auto pb-1 no-scrollbar" role="tablist">
+        <button onclick="switchTab('timeline')" id="tab-btn-timeline" class="tab-btn active flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-blue-600 text-white shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          ۱. جدول جامع و مقایسه ۱۲ لاین
+        </button>
+
+        <button onclick="switchTab('scoring')" id="tab-btn-scoring" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          ۲. موتور امتیازدهی و مدیریت معیارها
+        </button>
+
+        <button onclick="switchTab('voting')" id="tab-btn-voting" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          ۳. رأی‌گیری و اجماع ۱۶ نفر
+        </button>
+
+        <button onclick="switchTab('editor')" id="tab-btn-editor" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+          ۴. ویرایشگر جدول بخش‌ها
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: TIMELINE & COMPARISON                                          -->
+    <!-- ===================================================================== -->
+    <section id="tab-timeline" class="tab-panel space-y-5">
+      <!-- Control Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <!-- View Mode Switcher -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-500 ml-1">نمای نمایش:</span>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+            <button onclick="setTimelineView('both')" id="view-btn-both" class="view-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm transition">
+              ۲۴ ماه پیوسته (هر دو مقطع)
+            </button>
+            <button onclick="setTimelineView('student')" id="view-btn-student" class="view-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              فقط استیودنتی (۱۲ ماه)
+            </button>
+            <button onclick="setTimelineView('extern')" id="view-btn-extern" class="view-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              فقط اکسترنی (۱۲ ماه)
+            </button>
+            <button onclick="setTimelineView('compare')" id="view-btn-compare" class="view-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              مقایسه روبه‌روی لاین‌های منتخب
+            </button>
+          </div>
+        </div>
+
+        <!-- Sort & Highlight Filters -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-1.5">
+            <label for="timeline-sort" class="text-xs font-bold text-slate-500">مرتب‌سازی:</label>
+            <select id="timeline-sort" onchange="renderTimeline()" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-blue-500">
+              <option value="line">شماره لاین (۱ تا ۱۲)</option>
+              <option value="score">بالاترین امتیاز معیارها</option>
+              <option value="vote">رتبه رأی‌گیری گروه (در صورت ثبت)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <label for="highlight-select" class="text-xs font-bold text-slate-500">برجسته‌سازی بخش:</label>
+            <select id="highlight-select" onchange="setHighlightFilter(this.value)" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-blue-500">
+              <option value="">همه بخش‌ها (نمای استاندارد)</option>
+              <option value="مرخصی">مرخصی (اکسترنی)</option>
+              <option value="داخلی">داخلی</option>
+              <option value="قلب">قلب</option>
+              <option value="اطفال">اطفال</option>
+              <option value="نورولوژی">نورولوژی</option>
+              <option value="جراحی">جراحی</option>
+              <option value="زنان">زنان</option>
+              <option value="عفونی">عفونی</option>
+              <option value="مقدمات ۲ (شرح حال)">مقدمات ۲ (شرح حال)</option>
+              <option value="اخلاق و استدلال بالینی">اخلاق و استدلال بالینی</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Highlight Pills + Color Legend -->
+      <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs font-bold text-slate-500 ml-1">فیلتر سریع:</span>
+          <button onclick="setHighlightFilter('')" data-pill="" class="hl-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white transition">همه</button>
+          <button onclick="setHighlightFilter('مرخصی')" data-pill="مرخصی" class="hl-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">🌴 مرخصی</button>
+          <button onclick="setHighlightFilter('داخلی')" data-pill="داخلی" class="hl-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">داخلی</button>
+          <button onclick="setHighlightFilter('قلب')" data-pill="قلب" class="hl-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition">قلب</button>
+          <button onclick="setHighlightFilter('اطفال')" data-pill="اطفال" class="hl-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">اطفال</button>
+          <button onclick="setHighlightFilter('نورولوژی')" data-pill="نورولوژی" class="hl-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition">نورولوژی</button>
+          <button onclick="setHighlightFilter('جراحی')" data-pill="جراحی" class="hl-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-pink-50 text-pink-700 border border-pink-200 hover:bg-pink-100 transition">جراحی</button>
+          <button onclick="setHighlightFilter('زنان')" data-pill="زنان" class="hl-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200 hover:bg-fuchsia-100 transition">زنان</button>
+          <button onclick="setHighlightFilter('عفونی')" data-pill="عفونی" class="hl-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 transition">عفونی</button>
+          <button onclick="setHighlightFilter('مقدمات ۲ (شرح حال)')" data-pill="مقدمات ۲ (شرح حال)" class="hl-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition">مقدمات ۲</button>
+        </div>
+
+        <div class="flex items-center gap-3 text-[11px] text-slate-500 flex-wrap">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-400 inline-block"></span>بخش‌های ماژور سنگین</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>مرخصی</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block"></span>مقدمات/استدلال</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-orange-400 inline-block"></span>عفونی</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300 inline-block"></span>مینور</span>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Line Selector (Shown only in compare mode) -->
+      <div id="compare-selector-box" class="hidden bg-blue-50/70 border border-blue-200 rounded-2xl p-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-extrabold text-blue-950">انتخاب لاین‌ها برای مقایسه مستقیم (حداکثر ۴ لاین)</h3>
+            <p class="text-xs text-blue-700">روی شماره لاین‌ها کلیک کنید تا جزئیات ۲۴ ماه و امتیاز هر معیار کنار هم نمایش داده شود.</p>
+          </div>
+          <button onclick="selectTop3ForCompare()" class="text-xs font-bold bg-blue-600 text-white px-3 py-1.5 rounded-xl hover:bg-blue-700 transition self-start sm:self-auto">
+            انتخاب خودکار ۳ لاین برتر فعلی
+          </button>
+        </div>
+        <div id="compare-pills-container" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Main Timeline Table Container -->
+      <div id="timeline-table-wrapper" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table id="timeline-table" class="w-full border-collapse text-right">
+            <!-- Rendered dynamically by JS -->
+          </table>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Comparison Cards Container -->
+      <div id="compare-cards-wrapper" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: SCORING ENGINE & CUSTOM RULE BUILDER                           -->
+    <!-- ===================================================================== -->
+    <section id="tab-scoring" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left/Main Column: Criteria Sliders + Add New Rule (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Rules List Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <span class="w-2.5 h-6 rounded-full bg-blue-600 inline-block"></span>
+                  معیارهای امتیازدهی و ضرایب اهمیت
+                </h2>
+                <p class="text-xs text-slate-500 mt-1">
+                  با تغییر اسلایدر ضریب اهمیت یا فعال/غیرفعال کردن هر معیار، رتبه‌بندی لاین‌ها در لحظه به‌روزرسانی می‌شود.
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="resetRulesToDefault()" class="text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl transition">
+                  بازنشانی ضرایب پیش‌فرض
+                </button>
+              </div>
+            </div>
+
+            <!-- Rules Container -->
+            <div id="rules-list-container" class="divide-y divide-slate-100 mt-2">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Custom Rule Builder Form -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="flex items-center gap-2.5 mb-4">
+              <div class="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-600 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">افزودن معیار یا شرط دلخواه جدید</h3>
+                <p class="text-xs text-slate-500">اگر نظر یا حساسیت جدیدی بین بچه‌ها مطرح شد، اینجا اضافه کنید تا در امتیاز کل لحاظ شود.</p>
+              </div>
+            </div>
+
+            <form id="custom-rule-form" onsubmit="handleAddCustomRule(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">عنوان معیار جدید</label>
+                  <input type="text" id="new-rule-title" required placeholder="مثلاً: عدم حضور اطفال اکسترنی در تابستان (تیر و مرداد)" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-blue-500 focus:bg-white transition" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">مقطع مورد نظر</label>
+                  <select id="new-rule-stage" onchange="updateNewRuleRotationOptions()" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-blue-500">
+                    <option value="extern">دوران اکسترنی</option>
+                    <option value="student">دوران استیودنتی</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">بخش یا گروه بخش‌ها</label>
+                  <select id="new-rule-rotation" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-blue-500">
+                    <!-- Populated dynamically -->
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">نوع شرط</label>
+                  <select id="new-rule-condition" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-blue-500">
+                    <option value="not_in">قرار نداشته باشد در ماه‌های انتخابی (امتیاز مثبت)</option>
+                    <option value="in">قرار داشته باشد در ماه‌های انتخابی (امتیاز مثبت)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">وزن / حداکثر امتیاز (۱ تا ۳۰)</label>
+                  <input type="number" id="new-rule-weight" min="1" max="30" value="12" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 tabular-nums focus:outline-none focus:border-blue-500" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-2">انتخاب ماه‌های هدف:</label>
+                <div id="new-rule-months" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+
+              <div class="pt-2 flex justify-end">
+                <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  افزودن معیار به سیستم امتیازدهی
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Column: Live Ranked Leaderboard (5 cols) -->
+        <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-28">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <span class="w-2.5 h-6 rounded-full bg-emerald-500 inline-block"></span>
+                  رتبه‌بندی هوشمند ۱۲ لاین
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">بر اساس مجموع امتیازات وزنی (از ۱۰۰ امتیاز)</p>
+              </div>
+              <button onclick="exportConfigJSON()" class="text-xs font-bold text-blue-600 hover:bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl transition">
+                خروجی تنظیمات
+              </button>
+            </div>
+
+            <div id="leaderboard-container" class="mt-3 space-y-2.5">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: 16-MEMBER GROUP VOTING & CONSENSUS                             -->
+    <!-- ===================================================================== -->
+    <section id="tab-voting" class="tab-panel hidden space-y-6">
+      <!-- Top Roster & Share/Merge Banner -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="w-2.5 h-6 rounded-full bg-indigo-600 inline-block"></span>
+              اعضای گروه (۱۶ نفر) و وضعیت ثبت رأی
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">
+              روی هر عضو کلیک کنید تا اولویت‌های او را بچینید. با کلیک روی آیکون مداد می‌توانید نام واقعی اعضای گروه را وارد کنید.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openMergeModal()" class="text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+              </svg>
+              اشتراک‌گذاری / تجمیع آرای بچه‌ها
+            </button>
+            <button onclick="exportConsensusCSV()" class="text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              خروجی اکسل (CSV) نتیجه نهایی
+            </button>
+          </div>
+        </div>
+
+        <!-- 16 Members Grid -->
+        <div id="members-roster-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 mt-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Two-Column Workspace: Left = Active Member Ballot Editor, Right = Live Group Consensus -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Ballot Ranker (6 cols) -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700">رأی‌دهنده فعال</span>
+                <h3 id="active-voter-title" class="text-base font-extrabold text-slate-900">عضو ۱</h3>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">
+                لاین‌ها را با دکمه‌های بالا/پایین یا کشیدن و رها کردن (Drag & Drop) از اولویت ۱ تا ۱۲ مرتب کنید.
+              </p>
+            </div>
+
+            <button onclick="copySmartRankingToBallot()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl transition shrink-0">
+              کپی از رتبه‌بندی هوشمند
+            </button>
+          </div>
+
+          <!-- Draggable / Sortable 12 Lines List -->
+          <div id="ballot-list-container" class="mt-4 space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+
+          <!-- Submit / Clear Actions -->
+          <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <button onclick="clearCurrentMemberVote()" class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-xl transition">
+              حذف رأی این عضو
+            </button>
+            <button onclick="saveCurrentMemberVote()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold px-6 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              ثبت نهایی اولویت‌بندی این عضو
+            </button>
+          </div>
+        </div>
+
+        <!-- Group Consensus Table (6 cols) -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <span class="w-2.5 h-6 rounded-full bg-emerald-500 inline-block"></span>
+                نتیجه تجمیعی و اجماع نهایی گروه
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">
+                محاسبه بر اساس سیستم امتیازدهی رتبه‌ای Borda (اولویت اول = ۱۲ امتیاز ... اولویت دوازدهم = ۱ امتیاز)
+              </p>
+            </div>
+            <span id="consensus-voters-badge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">
+              ۰ رأی ثبت شده
+            </span>
+          </div>
+
+          <div id="consensus-results-container" class="mt-4">
+            <!-- Rendered dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: DATA EDITOR (12x12 TABLES)                                     -->
+    <!-- ===================================================================== -->
+    <section id="tab-editor" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">ویرایشگر جدول روتیشن‌ها (در صورت تغییر برنامه دانشکده)</h2>
+            <p class="text-xs text-slate-500 mt-1">
+              تمامی داده‌های پیش‌فرض مستقیماً از جداول استیودنتی و اکسترنی استخراج شده‌اند. در صورت نیاز می‌توانید هر خانه را تغییر دهید.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+              <button onclick="setEditorStage('extern')" id="ed-btn-extern" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm transition">
+                جدول اکسترنی
+              </button>
+              <button onclick="setEditorStage('student')" id="ed-btn-student" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                جدول استیودنتی
+              </button>
+            </div>
+            <button onclick="resetRotationDataToDefault()" class="text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl transition">
+              بازنشانی به فایل اصلی
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto mt-4">
+          <table id="editor-table" class="w-full border-collapse text-right text-xs">
+            <!-- Rendered by JS -->
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: LINE SCORE BREAKDOWN / QUICK HELP                              -->
+  <!-- ======================================================================= -->
+  <div id="score-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="score-modal-title" class="text-sm sm:text-base font-extrabold">جزئیات امتیاز لاین</h3>
+        <button onclick="closeScoreModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="score-modal-body" class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
+        <!-- Rendered dynamically -->
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeScoreModal()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl transition">
+          بستن پنجره
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: SHARE & MERGE BALLOTS FOR 16 MEMBERS                           -->
+  <!-- ======================================================================= -->
+  <div id="merge-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-indigo-950 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold">اشتراک‌گذاری و تجمیع آرای اعضای گروه</h3>
+          <p class="text-[11px] text-indigo-300 mt-0.5">برای زمانی که هر عضو روی گوشی یا لپ‌تاپ شخصی خود رأی می‌دهد</p>
+        </div>
+        <button onclick="closeMergeModal()" class="text-indigo-300 hover:text-white p-1 rounded-lg transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-xs">
+        <!-- Export Section -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+          <div class="font-extrabold text-slate-800 text-sm">۱. دریافت کد رأی‌های ثبت‌شده در این دستگاه</div>
+          <p class="text-slate-600 leading-relaxed">
+            اگر رأی خودتان (یا چند نفر از بچه‌ها) را اینجا ثبت کرده‌اید، دکمه کپی را بزنید و در گروه تلگرام/واتساپ بفرستید تا نماینده گروه در بخش پایین وارد کند:
+          </p>
+          <textarea id="export-ballots-text" readonly rows="3" class="w-full font-mono text-[11px] bg-white border border-slate-300 rounded-xl p-2.5 text-slate-700 focus:outline-none" dir="ltr"></textarea>
+          <button onclick="copyBallotsCode()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl transition inline-flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            کپی کردن کد آرا در حافظه
+          </button>
+        </div>
+
+        <!-- Import & Merge Section -->
+        <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 space-y-2.5">
+          <div class="font-extrabold text-emerald-950 text-sm">۲. افزودن و ادغام کد رأی سایر هم‌گروهی‌ها</div>
+          <p class="text-emerald-800 leading-relaxed">
+            کد ارسالی هر عضو گروه را اینجا Paste کنید و دکمه «ادغام آرا» را بزنید تا به لیست ۱۶ نفر اضافه شود:
+          </p>
+          <textarea id="import-ballots-text" rows="3" placeholder='کد JSON دریافتی از هم‌گروهی‌ها را اینجا جای‌گذاری کنید...' class="w-full font-mono text-[11px] bg-white border border-emerald-300 rounded-xl p-2.5 text-slate-700 focus:outline-none focus:border-emerald-500" dir="ltr"></textarea>
+          <button onclick="mergeImportedBallots()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl transition inline-flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            ادغام و ثبت در نتیجه گروه
+          </button>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeMergeModal()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl transition">
+          بستن
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT ENGINE                                                       -->
+  <!-- ======================================================================= -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. CONSTANTS & PRELOADED PDF ROTATION DATA
+    // -------------------------------------------------------------------------
+    const MONTHS = [
+      'بهمن', 'اسفند', 'فروردین', 'اردیبهشت', 'خرداد', 'تیر',
+      'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی'
+    ];
+
+    const DEFAULT_STUDENT_DATA = [
+      ['مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی', 'داخلی', 'داخلی', 'جراحی', 'جراحی', 'ارولوژی / بیهوشی', 'عفونی', 'اطفال', 'اطفال', 'زنان', 'زنان'],
+      ['مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی', 'داخلی', 'داخلی', 'جراحی', 'جراحی', 'عفونی', 'ارولوژی / بیهوشی', 'زنان', 'زنان', 'اطفال', 'اطفال'],
+      ['مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی', 'جراحی', 'جراحی', 'داخلی', 'داخلی', 'ارولوژی / بیهوشی', 'عفونی', 'اطفال', 'اطفال', 'زنان', 'زنان'],
+      ['مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی', 'جراحی', 'جراحی', 'داخلی', 'داخلی', 'عفونی', 'ارولوژی / بیهوشی', 'زنان', 'زنان', 'اطفال', 'اطفال'],
+      ['ارولوژی / بیهوشی', 'عفونی', 'اطفال', 'اطفال', 'زنان', 'زنان', 'مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی', 'داخلی', 'داخلی', 'جراحی', 'جراحی'],
+      ['عفونی', 'ارولوژی / بیهوشی', 'اطفال', 'اطفال', 'زنان', 'زنان', 'مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی', 'جراحی', 'جراحی', 'داخلی', 'داخلی'],
+      ['ارولوژی / بیهوشی', 'عفونی', 'زنان', 'زنان', 'اطفال', 'اطفال', 'مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی', 'داخلی', 'داخلی', 'جراحی', 'جراحی'],
+      ['عفونی', 'ارولوژی / بیهوشی', 'زنان', 'زنان', 'اطفال', 'اطفال', 'مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی', 'جراحی', 'جراحی', 'داخلی', 'داخلی'],
+      ['زنان', 'زنان', 'اطفال', 'اطفال', 'ارولوژی / بیهوشی', 'عفونی', 'جراحی', 'جراحی', 'داخلی', 'داخلی', 'مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی'],
+      ['زنان', 'زنان', 'اطفال', 'اطفال', 'عفونی', 'ارولوژی / بیهوشی', 'جراحی', 'جراحی', 'داخلی', 'داخلی', 'مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی'],
+      ['اطفال', 'اطفال', 'زنان', 'زنان', 'ارولوژی / بیهوشی', 'عفونی', 'داخلی', 'داخلی', 'جراحی', 'جراحی', 'مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی'],
+      ['اطفال', 'اطفال', 'زنان', 'زنان', 'عفونی', 'ارولوژی / بیهوشی', 'داخلی', 'داخلی', 'جراحی', 'جراحی', 'مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی']
+    ];
+
+    const DEFAULT_EXTERN_DATA = [
+      ['قلب', 'روانپزشکی', 'ENT', 'مرخصی', 'اطفال', 'رادیولوژی', 'داخلی', 'چشم و بیهوشی', 'ارتوپدی', 'پوست', 'نورولوژی', 'بهداشت'],
+      ['داخلی', 'چشم و بیهوشی', 'پوست', 'ارتوپدی', 'نورولوژی', 'بهداشت', 'قلب', 'ENT', 'مرخصی', 'رادیولوژی', 'اطفال', 'روانپزشکی'],
+      ['اطفال', 'ENT', 'قلب', 'رادیولوژی', 'مرخصی', 'روانپزشکی', 'نورولوژی', 'پوست', 'داخلی', 'بهداشت', 'ارتوپدی', 'چشم و بیهوشی'],
+      ['نورولوژی', 'پوست', 'بهداشت', 'داخلی', 'ارتوپدی', 'چشم و بیهوشی', 'اطفال', 'رادیولوژی', 'قلب', 'روانپزشکی', 'مرخصی', 'ENT'],
+      ['مرخصی', 'رادیولوژی', 'روانپزشکی', 'اطفال', 'قلب', 'ENT', 'ارتوپدی', 'بهداشت', 'نورولوژی', 'چشم و بیهوشی', 'داخلی', 'پوست'],
+      ['ارتوپدی', 'بهداشت', 'چشم و بیهوشی', 'نورولوژی', 'داخلی', 'پوست', 'مرخصی', 'روانپزشکی', 'اطفال', 'ENT', 'قلب', 'رادیولوژی'],
+      ['بهداشت', 'داخلی', 'چشم و بیهوشی', 'ارتوپدی', 'پوست', 'نورولوژی', 'روانپزشکی', 'مرخصی', 'ENT', 'اطفال', 'رادیولوژی', 'قلب'],
+      ['روانپزشکی', 'قلب', 'ENT', 'مرخصی', 'رادیولوژی', 'اطفال', 'چشم و بیهوشی', 'ارتوپدی', 'پوست', 'نورولوژی', 'بهداشت', 'داخلی'],
+      ['چشم و بیهوشی', 'نورولوژی', 'پوست', 'داخلی', 'بهداشت', 'ارتوپدی', 'ENT', 'قلب', 'رادیولوژی', 'مرخصی', 'روانپزشکی', 'اطفال'],
+      ['ENT', 'اطفال', 'قلب', 'رادیولوژی', 'روانپزشکی', 'مرخصی', 'پوست', 'داخلی', 'بهداشت', 'ارتوپدی', 'چشم و بیهوشی', 'نورولوژی'],
+      ['پوست', 'ارتوپدی', 'نورولوژی', 'بهداشت', 'چشم و بیهوشی', 'داخلی', 'رادیولوژی', 'اطفال', 'روانپزشکی', 'قلب', 'ENT', 'مرخصی'],
+      ['رادیولوژی', 'مرخصی', 'روانپزشکی', 'اطفال', 'ENT', 'قلب', 'بهداشت', 'نورولوژی', 'چشم و بیهوشی', 'داخلی', 'پوست', 'ارتوپدی']
+    ];
+
+    const STUDENT_ROTATION_OPTIONS = [
+      'مقدمات ۲ (شرح حال)', 'اخلاق و استدلال بالینی', 'داخلی', 'جراحی',
+      'اطفال', 'زنان', 'عفونی', 'ارولوژی / بیهوشی'
+    ];
+
+    const EXTERN_ROTATION_OPTIONS = [
+      'داخلی', 'قلب', 'اطفال', 'نورولوژی', 'مرخصی', 'پوست',
+      'رادیولوژی', 'چشم و بیهوشی', 'ENT', 'ارتوپدی', 'روانپزشکی', 'بهداشت'
+    ];
+
+    // 9 Pre-configured Criteria derived directly from user's detailed clinical rules
+    const DEFAULT_RULES = [
+      {
+        id: 'ext_no_heavy_last4',
+        isBuiltin: true,
+        enabled: true,
+        weight: 25,
+        stage: 'اکسترنی',
+        title: 'عدم حضور ۴ بخش سنگین (قلب، اطفال، نورولوژی، داخلی) در ۴ ماه آخر اکسترنی',
+        description: 'مهر، آبان، آذر و دی اکسترنی زمان مطالعه برای آزمون پره‌انترنی است؛ هر چه بخش سنگین کمتری در این ۴ ماه باشد امتیاز کامل‌تری می‌گیرد.'
+      },
+      {
+        id: 'ext_leave_last4_bonus',
+        isBuiltin: true,
+        enabled: true,
+        weight: 22,
+        stage: 'اکسترنی',
+        title: 'قرار گرفتن مرخصی اکسترنی در ۴ ماه آخر (به‌ویژه ماه دی)',
+        description: 'فرصت طلایی مطالعه آزمون انترنی: دی (۱۰۰٪ امتیاز)، آذر (۷۵٪)، آبان (۵۰٪)، مهر (۳۰٪).'
+      },
+      {
+        id: 'ext_leave_not_spring',
+        isBuiltin: true,
+        enabled: true,
+        weight: 20,
+        stage: 'اکسترنی',
+        title: 'نبودن مرخصی اکسترنی در اسفند، فروردین و اردیبهشت',
+        description: 'مرخصی در اسفند و فروردین (تعطیلات عید) یا اردیبهشت (با ضریب نصف) باعث سوختن فرصت مرخصی مفید می‌شود.'
+      },
+      {
+        id: 'stu_infectious_avoid',
+        isBuiltin: true,
+        enabled: true,
+        weight: 15,
+        stage: 'استیودنتی',
+        title: 'نبودن بخش عفونی استیودنتی در مرداد، شهریور، بهمن و اسفند',
+        description: 'جلوگیری از تداخل بخش عفونی با اوج گرما/پیک‌های تابستانی و پایان سال.'
+      },
+      {
+        id: 'stu_intro_position',
+        isBuiltin: true,
+        enabled: true,
+        weight: 14,
+        stage: 'استیودنتی',
+        title: 'جایگاه ایده‌آل مقدمات ۲ (شرح حال) و استدلال بالینی',
+        description: 'شروع دوره با مقدمات و استدلال (بهمن/اسفند) امتیاز کامل و قرارگیری در ۶ ماه دوم (مهر تا دی) نیز آپشن مثبت محسوب می‌شود.'
+      },
+      {
+        id: 'stu_no_obgyn_start',
+        isBuiltin: true,
+        enabled: true,
+        weight: 7,
+        stage: 'استیودنتی',
+        title: 'شروع نشدن استیودنتی (بهمن) با بخش زنان',
+        description: 'شروع ورود به بیمارستان با بخش سنگین زنان بدون پیش‌زمینه بالینی چالش‌برانگیز است.'
+      },
+      {
+        id: 'ext_no_heavy_start',
+        isBuiltin: true,
+        enabled: true,
+        weight: 6,
+        stage: 'اکسترنی',
+        title: 'شروع نشدن اکسترنی (بهمن) با ۴ بخش سنگین (قلب، اطفال، نورولوژی، داخلی)',
+        description: 'شروع نرم‌تر مقطع اکسترنی با بخش‌های سبک‌تر و تطبیق تدریجی.'
+      },
+      {
+        id: 'both_heavy_farvardin_shahrivar',
+        isBuiltin: true,
+        enabled: true,
+        weight: 5,
+        stage: 'هر دو مقطع',
+        title: 'قرار گرفتن بخش‌های سخت در فروردین یا شهریور',
+        description: 'بخش‌های سنگین در فروردین (تعطیلات نوروز) یا شهریور سبک‌تر می‌گذرند (ضریب اهمیت کم).'
+      },
+      {
+        id: 'stu_surgery_timing',
+        isBuiltin: true,
+        enabled: true,
+        weight: 4,
+        stage: 'استیودنتی',
+        title: 'مدیریت چالش بخش جراحی در استیودنتی',
+        description: 'امتیاز مثبت برای عدم شروع نیمسال با جراحی یا قرارگیری آن در بازه‌های کم‌فشارتر.'
+      }
+    ];
+
+    const STORAGE_KEY = 'clinical_rotation_planner_v1';
+
+    // -------------------------------------------------------------------------
+    // 2. APPLICATION STATE
+    // -------------------------------------------------------------------------
+    let state = {
+      studentData: JSON.parse(JSON.stringify(DEFAULT_STUDENT_DATA)),
+      externData: JSON.parse(JSON.stringify(DEFAULT_EXTERN_DATA)),
+      rules: JSON.parse(JSON.stringify(DEFAULT_RULES)),
+      members: Array.from({ length: 16 }, (_, i) => ({
+        id: i + 1,
+        name: `عضو ${i + 1}`,
+        ballot: null // Array of 12 line numbers [1..12] when voted
+      })),
+      activeMemberId: 1,
+      draftBallot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      timelineView: 'both', // 'both' | 'student' | 'extern' | 'compare'
+      highlightFilter: '',
+      compareLines: [1, 2, 11],
+      editorStage: 'extern'
+    };
+
+    // Load saved state from localStorage
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.studentData && parsed.studentData.length === 12) state.studentData = parsed.studentData;
+          if (parsed.externData && parsed.externData.length === 12) state.externData = parsed.externData;
+          if (parsed.rules && Array.isArray(parsed.rules)) state.rules = parsed.rules;
+          if (parsed.members && parsed.members.length === 16) state.members = parsed.members;
+          if (parsed.activeMemberId) state.activeMemberId = parsed.activeMemberId;
+          if (parsed.compareLines) state.compareLines = parsed.compareLines;
+        }
+      } catch (e) {
+        console.error('Error loading state:', e);
+      }
+      syncDraftBallotWithActiveMember();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          studentData: state.studentData,
+          externData: state.externData,
+          rules: state.rules,
+          members: state.members,
+          activeMemberId: state.activeMemberId,
+          compareLines: state.compareLines
+        }));
+      } catch (e) {
+        console.error('Error saving state:', e);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. SCORING ENGINE
+    // -------------------------------------------------------------------------
+    const HEAVY_EXTERN = ['قلب', 'اطفال', 'نورولوژی', 'داخلی'];
+    const HEAVY_STUDENT = ['داخلی', 'جراحی', 'زنان', 'اطفال'];
+
+    function evaluateRuleForLine(rule, lineIdx) {
+      const stu = state.studentData[lineIdx]; // 12 months
+      const ext = state.externData[lineIdx];  // 12 months
+      const w = Number(rule.weight) || 0;
+
+      if (!rule.enabled || w === 0) {
+        return { earned: 0, max: 0, note: 'غیرفعال' };
+      }
+
+      // Built-in Rules Logic
+      if (rule.isBuiltin) {
+        switch (rule.id) {
+          case 'ext_no_heavy_last4': {
+            // Last 4 months of externship: indices 8, 9, 10, 11 (مهر، آبان، آذر، دی)
+            const last4 = ext.slice(8, 12);
+            const heavyCount = last4.filter(r => HEAVY_EXTERN.includes(r)).length;
+            // Max possible heavy rotations in 4 months is 4, usually 0 to 3
+            const ratio = Math.max(0, (3 - heavyCount) / 3);
+            const earned = +(w * ratio).toFixed(2);
+            const foundList = last4.filter(r => HEAVY_EXTERN.includes(r));
+            const note = heavyCount === 0
+              ? 'عالی! هیچ بخش سنگینی در ۴ ماه آخر اکسترنی نیست.'
+              : `${heavyCount} بخش سنگین در ۴ ماه آخر (${foundList.join('، ')})`;
+            return { earned, max: w, note };
+          }
+
+          case 'ext_leave_last4_bonus': {
+            const leaveIdx = ext.indexOf('مرخصی');
+            let ratio = 0;
+            let note = `مرخصی در ماه ${leaveIdx >= 0 ? MONTHS[leaveIdx] : 'نامشخص'} است (خارج از ۴ ماه آخر).`;
+            if (leaveIdx === 11) { ratio = 1.0; note = 'فوق‌العاده! مرخصی دقیقاً در ماه آخر (دی) قبل از آزمون انترنی است.'; }
+            else if (leaveIdx === 10) { ratio = 0.75; note = 'بسیار خوب! مرخصی در آذر (ماه یازدهم) است.'; }
+            else if (leaveIdx === 9) { ratio = 0.50; note = 'خوب! مرخصی در آبان (ماه دهم) است.'; }
+            else if (leaveIdx === 8) { ratio = 0.30; note = 'مناسب! مرخصی در مهر (ماه نهم) است.'; }
+            return { earned: +(w * ratio).toFixed(2), max: w, note };
+          }
+
+          case 'ext_leave_not_spring': {
+            const leaveIdx = ext.indexOf('مرخصی');
+            let ratio = 1.0;
+            let note = `عالی! مرخصی در ${leaveIdx >= 0 ? MONTHS[leaveIdx] : ''} است و در ایام عید/بهار نمی‌سوزد.`;
+            if (leaveIdx === 1 || leaveIdx === 2) {
+              ratio = 0;
+              note = `منفی: مرخصی در ${MONTHS[leaveIdx]} (ایام تعطیلات سال نو) قرار دارد.`;
+            } else if (leaveIdx === 3) {
+              ratio = 0.5;
+              note = 'متوسط: مرخصی در اردیبهشت قرار دارد (ضریب نصف).';
+            }
+            return { earned: +(w * ratio).toFixed(2), max: w, note };
+          }
+
+          case 'stu_infectious_avoid': {
+            // Avoid indices: 0 (بهمن), 1 (اسفند), 6 (مرداد), 7 (شهریور)
+            const infIdx = stu.indexOf('عفونی');
+            const badMonths = [0, 1, 6, 7];
+            const isBad = badMonths.includes(infIdx);
+            const ratio = isBad ? 0 : 1;
+            const note = isBad
+              ? `بخش عفونی در ${MONTHS[infIdx]} افتاده است.`
+              : `عالی! بخش عفونی در ${infIdx >= 0 ? MONTHS[infIdx] : ''} است.`;
+            return { earned: +(w * ratio).toFixed(2), max: w, note };
+          }
+
+          case 'stu_intro_position': {
+            // مقدمات ۲ in index 0 (بهمن) -> 100%
+            // مقدمات ۲ in second half (indices 6..11) -> 75%
+            const introIdx = stu.indexOf('مقدمات ۲ (شرح حال)');
+            let ratio = 0;
+            let note = `مقدمات ۲ در ${introIdx >= 0 ? MONTHS[introIdx] : ''} قرار دارد.`;
+            if (introIdx === 0) {
+              ratio = 1.0;
+              note = 'ایده‌آل! شروع استیودنتی با مقدمات ۲ (شرح حال) و سپس استدلال بالینی است.';
+            } else if (introIdx >= 6) {
+              ratio = 0.75;
+              note = `آپشن خوب! مقدمات ۲ و استدلال در نیمسال دوم (${MONTHS[introIdx]} و ${MONTHS[introIdx + 1] || ''}) قرار دارد.`;
+            }
+            return { earned: +(w * ratio).toFixed(2), max: w, note };
+          }
+
+          case 'stu_no_obgyn_start': {
+            const startsObgyn = stu[0] === 'زنان';
+            const ratio = startsObgyn ? 0 : 1;
+            const note = startsObgyn
+              ? 'شروع استیودنتی در بهمن با بخش سنگین زنان است.'
+              : `شروع استیودنتی با «${stu[0]}» است (غیر از زنان).`;
+            return { earned: +(w * ratio).toFixed(2), max: w, note };
+          }
+
+          case 'ext_no_heavy_start': {
+            const startsHeavy = HEAVY_EXTERN.includes(ext[0]);
+            const ratio = startsHeavy ? 0 : 1;
+            const note = startsHeavy
+              ? `شروع اکسترنی با بخش سنگین «${ext[0]}» است.`
+              : `شروع اکسترنی با بخش سبک‌تر «${ext[0]}» است.`;
+            return { earned: +(w * ratio).toFixed(2), max: w, note };
+          }
+
+          case 'both_heavy_farvardin_shahrivar': {
+            // Farvardin = index 2, Shahrivar = index 7
+            let hits = 0;
+            const details = [];
+            if (HEAVY_STUDENT.includes(stu[2])) { hits++; details.push(`${stu[2]} (فروردین استیودنتی)`); }
+            if (HEAVY_STUDENT.includes(stu[7])) { hits++; details.push(`${stu[7]} (شهریور استیودنتی)`); }
+            if (HEAVY_EXTERN.includes(ext[2])) { hits++; details.push(`${ext[2]} (فروردین اکسترنی)`); }
+            if (HEAVY_EXTERN.includes(ext[7])) { hits++; details.push(`${ext[7]} (شهریور اکسترنی)`); }
+            const ratio = Math.min(1, hits / 2);
+            const note = hits > 0
+              ? `بخش سنگین در فروردین/شهریور: ${details.join('، ')}`
+              : 'بخش سنگینی در فروردین یا شهریور قرار ندارد.';
+            return { earned: +(w * ratio).toFixed(2), max: w, note };
+          }
+
+          case 'stu_surgery_timing': {
+            // Surgery in student: better if not in Farvardin/Ordibehesht cold start (index 2) or if in summer/farvardin
+            const surgIdx = stu.indexOf('جراحی');
+            // Give full score if surgery is in Farvardin (index 2) or Shahrivar (index 6/7) or second half after intro
+            let ratio = 0.5;
+            let note = `جراحی استیودنتی در ${MONTHS[surgIdx]} و ${MONTHS[surgIdx + 1]}`;
+            if (surgIdx === 2) {
+              ratio = 1.0;
+              note = 'جراحی استیودنتی در فروردین و اردیبهشت (شامل تعطیلات نوروز)';
+            } else if (surgIdx === 6) {
+              ratio = 0.85;
+              note = 'جراحی استیودنتی در مرداد و شهریور (تابستان)';
+            } else if (surgIdx === 8) {
+              ratio = 0.4;
+              note = 'جراحی استیودنتی در مهر و آبان';
+            } else if (surgIdx === 10) {
+              ratio = 0.3;
+              note = 'جراحی استیودنتی در آذر و دی (پایان دوره)';
+            }
+            return { earned: +(w * ratio).toFixed(2), max: w, note };
+          }
+        }
+      }
+
+      // Custom User-Defined Rule Logic
+      const arr = rule.stage === 'استیودنتی' ? stu : ext;
+      const targetMonths = rule.months || [];
+      if (targetMonths.length === 0) return { earned: 0, max: w, note: 'ماهی انتخاب نشده است' };
+
+      const matchesRotation = (rot) => {
+        if (rule.rotation === '__HEAVY_EXT__') return HEAVY_EXTERN.includes(rot);
+        if (rule.rotation === '__HEAVY_STU__') return HEAVY_STUDENT.includes(rot);
+        return rot === rule.rotation;
+      };
+
+      const foundInTarget = targetMonths.some(mIdx => matchesRotation(arr[mIdx]));
+      const passed = rule.condition === 'in' ? foundInTarget : !foundInTarget;
+      const monthNames = targetMonths.map(i => MONTHS[i]).join('، ');
+      const note = passed
+        ? `شرط برقرار است (${rule.condition === 'in' ? 'حضور' : 'عدم حضور'} در ${monthNames})`
+        : `شرط برقرار نیست (${monthNames})`;
+
+      return {
+        earned: passed ? w : 0,
+        max: w,
+        note
+      };
+    }
+
+    function calculateAllLineScores() {
+      const results = [];
+      for (let i = 0; i < 12; i++) {
+        let totalEarned = 0;
+        let totalMax = 0;
+        const breakdown = [];
+
+        state.rules.forEach(rule => {
+          const res = evaluateRuleForLine(rule, i);
+          totalEarned += res.earned;
+          totalMax += res.max;
+          breakdown.push({
+            ruleId: rule.id,
+            title: rule.title,
+            stage: rule.stage,
+            earned: res.earned,
+            max: res.max,
+            note: res.note,
+            enabled: rule.enabled
+          });
+        });
+
+        const normalized = totalMax > 0 ? +((totalEarned / totalMax) * 100).toFixed(1) : 0;
+        results.push({
+          lineNumber: i + 1,
+          lineIdx: i,
+          rawScore: +totalEarned.toFixed(2),
+          maxScore: +totalMax.toFixed(2),
+          normalizedScore: normalized,
+          breakdown
+        });
+      }
+
+      // Sort descending by normalizedScore, then rawScore
+      const sorted = [...results].sort((a, b) => b.normalizedScore - a.normalizedScore || b.rawScore - a.rawScore);
+      sorted.forEach((item, idx) => {
+        item.rank = idx + 1;
+      });
+
+      // Map back by lineIdx for easy lookup
+      const byLineIdx = Array(12);
+      sorted.forEach(item => {
+        byLineIdx[item.lineIdx] = item;
+      });
+
+      return { ranked: sorted, byLineIdx };
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. BADGE STYLING HELPER
+    // -------------------------------------------------------------------------
+    function getRotationBadgeClass(rotation, highlightFilter) {
+      const isDimmed = highlightFilter && rotation !== highlightFilter;
+      const isHighlighted = highlightFilter && rotation === highlightFilter;
+
+      let base = 'inline-flex items-center justify-center px-2 py-1 rounded-lg text-[11px] font-bold border leading-tight text-center transition-all ';
+
+      if (isDimmed) {
+        return base + 'bg-slate-50 text-slate-300 border-slate-100 opacity-45';
+      }
+
+      if (isHighlighted) {
+        base += 'ring-2 ring-blue-500 ring-offset-1 scale-[1.03] shadow-sm ';
+      }
+
+      if (rotation === 'مرخصی') {
+        return base + 'bg-emerald-100 text-emerald-900 border-emerald-300';
+      }
+      if (rotation === 'داخلی') {
+        return base + 'bg-rose-100 text-rose-900 border-rose-300';
+      }
+      if (rotation === 'قلب') {
+        return base + 'bg-red-100 text-red-900 border-red-300';
+      }
+      if (rotation === 'اطفال') {
+        return base + 'bg-amber-100 text-amber-900 border-amber-300';
+      }
+      if (rotation === 'نورولوژی') {
+        return base + 'bg-purple-100 text-purple-900 border-purple-300';
+      }
+      if (rotation === 'جراحی') {
+        return base + 'bg-pink-100 text-pink-900 border-pink-300';
+      }
+      if (rotation === 'زنان') {
+        return base + 'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-300';
+      }
+      if (rotation === 'عفونی') {
+        return base + 'bg-orange-100 text-orange-900 border-orange-300';
+      }
+      if (rotation.includes('مقدمات') || rotation.includes('اخلاق')) {
+        return base + 'bg-sky-100 text-sky-900 border-sky-300';
+      }
+
+      // Minor rotations
+      return base + 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function formatBadgeLabel(rotation) {
+      if (rotation === 'مرخصی') return '🌴 مرخصی';
+      if (rotation === 'مقدمات ۲ (شرح حال)') return 'مقدمات ۲';
+      if (rotation === 'اخلاق و استدلال بالینی') return 'اخلاق و استدلال';
+      return rotation;
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. CONSENSUS (BORDA COUNT) CALCULATION
+    // -------------------------------------------------------------------------
+    function calculateGroupConsensus() {
+      const submittedMembers = state.members.filter(m => Array.isArray(m.ballot) && m.ballot.length === 12);
+      const totalVoters = submittedMembers.length;
+
+      const lineStats = Array.from({ length: 12 }, (_, idx) => ({
+        lineNumber: idx + 1,
+        bordaPoints: 0,
+        firstPlaceVotes: 0,
+        top3Votes: 0,
+        rankSum: 0,
+        avgRank: 0
+      }));
+
+      submittedMembers.forEach(member => {
+        member.ballot.forEach((lineNum, posIdx) => {
+          const stat = lineStats[lineNum - 1];
+          const points = 12 - posIdx; // Rank 1 -> 12 pts, Rank 12 -> 1 pt
+          stat.bordaPoints += points;
+          stat.rankSum += (posIdx + 1);
+          if (posIdx === 0) stat.firstPlaceVotes++;
+          if (posIdx < 3) stat.top3Votes++;
+        });
+      });
+
+      if (totalVoters > 0) {
+        lineStats.forEach(s => {
+          s.avgRank = +(s.rankSum / totalVoters).toFixed(2);
+        });
+      }
+
+      const ranked = [...lineStats].sort((a, b) =>
+        b.bordaPoints - a.bordaPoints ||
+        b.firstPlaceVotes - a.firstPlaceVotes ||
+        a.avgRank - b.avgRank
+      );
+
+      ranked.forEach((item, idx) => {
+        item.finalRank = totalVoters > 0 ? idx + 1 : null;
+      });
+
+      const byLineNumber = {};
+      ranked.forEach(r => { byLineNumber[r.lineNumber] = r; });
+
+      return { totalVoters, ranked, byLineNumber };
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. UI NAVIGATION & GLOBAL HEADER UPDATES
+    // -------------------------------------------------------------------------
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+        btn.classList.add('text-slate-300', 'hover:bg-slate-800', 'hover:text-white');
+      });
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+      activeBtn.classList.remove('text-slate-300', 'hover:bg-slate-800', 'hover:text-white');
+
+      if (tabName === 'timeline') renderTimeline();
+      if (tabName === 'scoring') renderScoringTab();
+      if (tabName === 'voting') renderVotingTab();
+      if (tabName === 'editor') renderEditorTab();
+    }
+
+    function updateHeaderSummary() {
+      const { ranked } = calculateAllLineScores();
+      const top = ranked[0];
+      const topEl = document.getElementById('header-top-line');
+      if (topEl && top) {
+        topEl.textContent = `لاین ${top.lineNumber} (${top.normalizedScore}٪)`;
+      }
+
+      const { totalVoters } = calculateGroupConsensus();
+      const voteEl = document.getElementById('header-vote-count');
+      if (voteEl) {
+        voteEl.textContent = `${toPersianDigits(totalVoters)} از ۱۶`;
+      }
+    }
+
+    function toPersianDigits(num) {
+      const persian = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+      return String(num).replace(/\d/g, d => persian[d]);
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white border-rose-700'
+        : type === 'info'
+        ? 'bg-slate-800 text-white border-slate-700'
+        : 'bg-emerald-600 text-white border-emerald-700';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-bold flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${colors}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. TAB 1 RENDERING: TIMELINE & COMPARISON
+    // -------------------------------------------------------------------------
+    function setTimelineView(mode) {
+      state.timelineView = mode;
+      document.querySelectorAll('.view-mode-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+        btn.classList.add('text-slate-600');
+      });
+      const active = document.getElementById(`view-btn-${mode}`);
+      if (active) {
+        active.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+        active.classList.remove('text-slate-600');
+      }
+      renderTimeline();
+    }
+
+    function setHighlightFilter(val) {
+      state.highlightFilter = val;
+      const select = document.getElementById('highlight-select');
+      if (select) select.value = val;
+
+      document.querySelectorAll('.hl-pill').forEach(pill => {
+        const pVal = pill.getAttribute('data-pill');
+        if (pVal === val) {
+          pill.classList.add('ring-2', 'ring-blue-500', 'ring-offset-1');
+        } else {
+          pill.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-1');
+        }
+      });
+      renderTimeline();
+    }
+
+    function toggleCompareLine(lineNum) {
+      const idx = state.compareLines.indexOf(lineNum);
+      if (idx >= 0) {
+        if (state.compareLines.length > 1) {
+          state.compareLines.splice(idx, 1);
+        } else {
+          showToast('حداقل یک لاین باید انتخاب بماند', 'info');
+        }
+      } else {
+        if (state.compareLines.length >= 4) {
+          showToast('حداکثر ۴ لاین را می‌توانید هم‌زمان مقایسه کنید', 'info');
+          return;
+        }
+        state.compareLines.push(lineNum);
+      }
+      saveState();
+      renderTimeline();
+    }
+
+    function selectTop3ForCompare() {
+      const { ranked } = calculateAllLineScores();
+      state.compareLines = ranked.slice(0, 3).map(r => r.lineNumber);
+      saveState();
+      renderTimeline();
+    }
+
+    function renderTimeline() {
+      const { byLineIdx } = calculateAllLineScores();
+      const { totalVoters, byLineNumber } = calculateGroupConsensus();
+      const sortBy = document.getElementById('timeline-sort').value;
+
+      // Order of line indices
+      let indices = Array.from({ length: 12 }, (_, i) => i);
+      if (sortBy === 'score') {
+        indices.sort((a, b) => byLineIdx[b].normalizedScore - byLineIdx[a].normalizedScore);
+      } else if (sortBy === 'vote' && totalVoters > 0) {
+        indices.sort((a, b) => byLineNumber[a + 1].finalRank - byLineNumber[b + 1].finalRank);
+      }
+
+      const tableWrapper = document.getElementById('timeline-table-wrapper');
+      const compareBox = document.getElementById('compare-selector-box');
+      const compareCardsWrapper = document.getElementById('compare-cards-wrapper');
+
+      if (state.timelineView === 'compare') {
+        tableWrapper.classList.add('hidden');
+        compareBox.classList.remove('hidden');
+        compareCardsWrapper.classList.remove('hidden');
+        renderCompareView(byLineIdx, byLineNumber, totalVoters);
+        return;
+      }
+
+      tableWrapper.classList.remove('hidden');
+      compareBox.classList.add('hidden');
+      compareCardsWrapper.classList.add('hidden');
+
+      const table = document.getElementById('timeline-table');
+      const showStu = state.timelineView === 'both' || state.timelineView === 'student';
+      const showExt = state.timelineView === 'both' || state.timelineView === 'extern';
+
+      let thead = `
+        <thead>
+          <tr class="bg-slate-900 text-white text-xs">
+            <th rowspan="2" class="sticky-col bg-slate-900 px-3 py-3 border-l border-slate-700 text-center min-w-[95px]">لاین / رتبه</th>
+            ${showStu ? `<th colspan="12" class="px-3 py-2 text-center bg-sky-950 text-sky-200 border-l border-slate-700 font-extrabold">مقطع استیودنتی (سال اول • شروع از بهمن)</th>` : ''}
+            ${showExt ? `<th colspan="12" class="px-3 py-2 text-center bg-teal-950 text-teal-200 border-l border-slate-700 font-extrabold">مقطع اکسترنی (سال دوم • شروع از بهمن)</th>` : ''}
+            <th rowspan="2" class="px-3 py-3 text-center min-w-[115px] bg-slate-900">امتیاز معیارها</th>
+          </tr>
+          <tr class="bg-slate-800 text-slate-200 text-[11px]">
+            ${showStu ? MONTHS.map((m, idx) => `<th class="px-2 py-2 text-center border-l border-slate-700/70 min-w-[88px] ${idx === 11 ? 'border-l-2 border-l-slate-500' : ''}">${m}</th>`).join('') : ''}
+            ${showExt ? MONTHS.map((m, idx) => `<th class="px-2 py-2 text-center border-l border-slate-700/70 min-w-[88px] ${idx >= 8 ? 'bg-amber-950/40 text-amber-200' : ''}">${m}</th>`).join('') : ''}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 text-xs">
+      `;
+
+      let tbody = indices.map(lineIdx => {
+        const lineNum = lineIdx + 1;
+        const scoreObj = byLineIdx[lineIdx];
+        const voteObj = byLineNumber[lineNum];
+        const rankBadgeColor = scoreObj.rank === 1
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          : scoreObj.rank <= 3
+          ? 'bg-blue-100 text-blue-800 border-blue-300'
+          : 'bg-slate-100 text-slate-600 border-slate-200';
+
+        const stuCells = showStu
+          ? state.studentData[lineIdx].map((rot, mIdx) => `
+              <td class="p-1.5 text-center border-l border-slate-100 ${mIdx === 11 ? 'border-l-2 border-l-slate-300' : ''}">
+                <span class="${getRotationBadgeClass(rot, state.highlightFilter)} w-full" title="${rot}">${formatBadgeLabel(rot)}</span>
+              </td>
+            `).join('')
+          : '';
+
+        const extCells = showExt
+          ? state.externData[lineIdx].map((rot, mIdx) => `
+              <td class="p-1.5 text-center border-l border-slate-100 ${mIdx >= 8 ? 'bg-amber-50/35' : ''}">
+                <span class="${getRotationBadgeClass(rot, state.highlightFilter)} w-full" title="${rot}">${formatBadgeLabel(rot)}</span>
+              </td>
+            `).join('')
+          : '';
+
+        return `
+          <tr class="hover:bg-blue-50/30 transition group">
+            <td class="sticky-col bg-white group-hover:bg-slate-50 px-3 py-2.5 border-l border-slate-200 text-center">
+              <div class="font-black text-sm text-slate-900 tabular-nums">لاین ${toPersianDigits(lineNum)}</div>
+              <div class="mt-1 flex items-center justify-center gap-1">
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${rankBadgeColor}">رتبه ${toPersianDigits(scoreObj.rank)}</span>
+                ${totalVoters > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200" title="رتبه در رأی‌گیری گروه">گروه #${toPersianDigits(voteObj.finalRank)}</span>` : ''}
+              </div>
+            </td>
+            ${stuCells}
+            ${extCells}
+            <td class="px-3 py-2.5 text-center bg-slate-50/60">
+              <div class="font-black text-sm text-blue-700 tabular-nums">${toPersianDigits(scoreObj.normalizedScore)}٪</div>
+              <button onclick="openScoreModal(${lineIdx})" class="mt-1 text-[11px] font-bold text-slate-600 hover:text-blue-600 underline decoration-dotted">
+                جزئیات امتیاز
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      table.innerHTML = thead + tbody + '</tbody>';
+    }
+
+    function renderCompareView(byLineIdx, byLineNumber, totalVoters) {
+      const pillsContainer = document.getElementById('compare-pills-container');
+      pillsContainer.innerHTML = Array.from({ length: 12 }, (_, i) => {
+        const num = i + 1;
+        const selected = state.compareLines.includes(num);
+        return `
+          <button onclick="toggleCompareLine(${num})" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition tabular-nums ${
+            selected
+              ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+              : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
+          }">
+            لاین ${toPersianDigits(num)} (${toPersianDigits(byLineIdx[i].normalizedScore)}٪)
+          </button>
+        `;
+      }).join('');
+
+      const cardsWrapper = document.getElementById('compare-cards-wrapper');
+      cardsWrapper.innerHTML = state.compareLines.map(lineNum => {
+        const idx = lineNum - 1;
+        const scoreObj = byLineIdx[idx];
+        const voteObj = byLineNumber[lineNum];
+
+        const monthRows = MONTHS.map((m, mIdx) => {
+          const sRot = state.studentData[idx][mIdx];
+          const eRot = state.externData[idx][mIdx];
+          return `
+            <div class="grid grid-cols-12 items-center gap-1.5 py-1.5 px-2 rounded-lg ${mIdx >= 8 ? 'bg-amber-50/50' : 'even:bg-slate-50'}">
+              <div class="col-span-2 text-[11px] font-bold text-slate-600">${m}</div>
+              <div class="col-span-5">
+                <span class="${getRotationBadgeClass(sRot, state.highlightFilter)} w-full">${formatBadgeLabel(sRot)}</span>
+              </div>
+              <div class="col-span-5">
+                <span class="${getRotationBadgeClass(eRot, state.highlightFilter)} w-full">${formatBadgeLabel(eRot)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="bg-slate-900 text-white p-4 flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-lg font-black">لاین ${toPersianDigits(lineNum)}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    رتبه هوشمند #${toPersianDigits(scoreObj.rank)}
+                  </span>
+                </div>
+                ${totalVoters > 0 ? `<div class="text-[11px] text-slate-400 mt-0.5">رتبه در رأی‌گیری گروه: #${toPersianDigits(voteObj.finalRank)}</div>` : ''}
+              </div>
+              <div class="text-left">
+                <div class="text-xl font-black text-emerald-400 tabular-nums">${toPersianDigits(scoreObj.normalizedScore)}٪</div>
+                <button onclick="openScoreModal(${idx})" class="text-[11px] text-blue-300 hover:underline">تحلیل معیارها</button>
+              </div>
+            </div>
+
+            <div class="p-3 bg-slate-100 border-b border-slate-200 grid grid-cols-12 text-[11px] font-extrabold text-slate-600 text-center">
+              <div class="col-span-2 text-right pr-2">ماه</div>
+              <div class="col-span-5 text-sky-800">استیودنتی</div>
+              <div class="col-span-5 text-teal-800">اکسترنی</div>
+            </div>
+
+            <div class="p-2.5 space-y-1 flex-1">
+              ${monthRows}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. TAB 2 RENDERING: SCORING ENGINE & RULE BUILDER
+    // -------------------------------------------------------------------------
+    function renderScoringTab() {
+      const container = document.getElementById('rules-list-container');
+      container.innerHTML = state.rules.map(rule => {
+        const stageBadge = rule.stage === 'اکسترنی'
+          ? 'bg-teal-50 text-teal-700 border-teal-200'
+          : rule.stage === 'استیودنتی'
+          ? 'bg-sky-50 text-sky-700 border-sky-200'
+          : 'bg-purple-50 text-purple-700 border-purple-200';
+
+        return `
+          <div class="py-4 first:pt-2 last:pb-1 transition ${rule.enabled ? '' : 'opacity-50'}">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <input type="checkbox" ${rule.enabled ? 'checked' : ''} onchange="toggleRuleEnabled('${rule.id}')" class="mt-1 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer" />
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs sm:text-sm font-extrabold text-slate-900">${rule.title}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${stageBadge}">${rule.stage}</span>
+                    ${!rule.isBuiltin ? `<button onclick="deleteCustomRule('${rule.id}')" class="text-[10px] font-bold text-rose-600 hover:underline">حذف معیار</button>` : ''}
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1 leading-relaxed">${rule.description || ''}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                <span class="text-[11px] text-slate-500">ضریب:</span>
+                <span id="weight-val-${rule.id}" class="text-xs sm:text-sm font-black text-blue-600 tabular-nums w-6 text-center">${toPersianDigits(rule.weight)}</span>
+              </div>
+            </div>
+
+            <div class="mt-3 pr-7 flex items-center gap-3">
+              <span class="text-[10px] text-slate-400">کم (۱)</span>
+              <input type="range" min="1" max="30" value="${rule.weight}" oninput="updateRuleWeight('${rule.id}', this.value)" class="flex-1" />
+              <span class="text-[10px] text-slate-400">بسیار مهم (۳۰)</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderLeaderboard();
+      initNewRuleFormControls();
+    }
+
+    function renderLeaderboard() {
+      const { ranked } = calculateAllLineScores();
+      const container = document.getElementById('leaderboard-container');
+
+      container.innerHTML = ranked.map(item => {
+        const medal = item.rank === 1 ? '🥇' : item.rank === 2 ? '🥈' : item.rank === 3 ? '🥉' : `#${toPersianDigits(item.rank)}`;
+        const barColor = item.rank === 1
+          ? 'bg-emerald-500'
+          : item.rank <= 3
+          ? 'bg-blue-600'
+          : item.rank <= 7
+          ? 'bg-teal-500'
+          : 'bg-slate-400';
+
+        return `
+          <div onclick="openScoreModal(${item.lineIdx})" class="cursor-pointer p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/30 transition group">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-white flex items-center justify-center text-xs font-black text-slate-700 tabular-nums">
+                  ${medal}
+                </span>
+                <div>
+                  <span class="text-sm font-black text-slate-900">لاین ${toPersianDigits(item.lineNumber)}</span>
+                  <span class="text-[11px] text-slate-400 mr-2 tabular-nums">(${toPersianDigits(item.rawScore)} از ${toPersianDigits(item.maxScore)} امتیاز)</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-black text-blue-700 tabular-nums">${toPersianDigits(item.normalizedScore)}٪</span>
+                <svg class="w-4 h-4 text-slate-400 group-hover:text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </div>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${item.normalizedScore}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateRuleWeight(ruleId, val) {
+      const rule = state.rules.find(r => r.id === ruleId);
+      if (!rule) return;
+      rule.weight = Number(val);
+      const label = document.getElementById(`weight-val-${ruleId}`);
+      if (label) label.textContent = toPersianDigits(val);
+      saveState();
+      renderLeaderboard();
+      updateHeaderSummary();
+    }
+
+    function toggleRuleEnabled(ruleId) {
+      const rule = state.rules.find(r => r.id === ruleId);
+      if (!rule) return;
+      rule.enabled = !rule.enabled;
+      saveState();
+      renderScoringTab();
+      updateHeaderSummary();
+    }
+
+    function resetRulesToDefault() {
+      state.rules = JSON.parse(JSON.stringify(DEFAULT_RULES));
+      saveState();
+      renderScoringTab();
+      updateHeaderSummary();
+      showToast('تمامی معیارها و ضرایب به حالت پیش‌فرض بازنشانی شدند');
+    }
+
+    function initNewRuleFormControls() {
+      updateNewRuleRotationOptions();
+      const monthsContainer = document.getElementById('new-rule-months');
+      if (monthsContainer && monthsContainer.children.length === 0) {
+        monthsContainer.innerHTML = MONTHS.map((m, idx) => `
+          <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-blue-50 text-xs font-semibold text-slate-700">
+            <input type="checkbox" value="${idx}" class="new-rule-month-cb rounded text-teal-600 focus:ring-teal-500" />
+            <span>${m}</span>
+          </label>
+        `).join('');
+      }
+    }
+
+    function updateNewRuleRotationOptions() {
+      const stageVal = document.getElementById('new-rule-stage').value;
+      const rotSelect = document.getElementById('new-rule-rotation');
+      if (!rotSelect) return;
+
+      if (stageVal === 'extern') {
+        rotSelect.innerHTML = `
+          <option value="__HEAVY_EXT__">گروه ۴ بخش سنگین اکسترنی (قلب، اطفال، نورولوژی، داخلی)</option>
+          ${EXTERN_ROTATION_OPTIONS.map(r => `<option value="${r}">${r}</option>`).join('')}
+        `;
+      } else {
+        rotSelect.innerHTML = `
+          <option value="__HEAVY_STU__">گروه ۴ بخش سنگین استیودنتی (داخلی، جراحی، زنان، اطفال)</option>
+          ${STUDENT_ROTATION_OPTIONS.map(r => `<option value="${r}">${r}</option>`).join('')}
+        `;
+      }
+    }
+
+    function handleAddCustomRule(e) {
+      e.preventDefault();
+      const title = document.getElementById('new-rule-title').value.trim();
+      const stageVal = document.getElementById('new-rule-stage').value;
+      const rotation = document.getElementById('new-rule-rotation').value;
+      const condition = document.getElementById('new-rule-condition').value;
+      const weight = Number(document.getElementById('new-rule-weight').value) || 10;
+
+      const selectedMonths = Array.from(document.querySelectorAll('.new-rule-month-cb:checked')).map(cb => Number(cb.value));
+      if (selectedMonths.length === 0) {
+        showToast('لطفاً حداقل یک ماه را انتخاب کنید', 'error');
+        return;
+      }
+
+      const monthLabels = selectedMonths.map(i => MONTHS[i]).join('، ');
+      const rotLabel = rotation === '__HEAVY_EXT__'
+        ? '۴ بخش سنگین اکسترنی'
+        : rotation === '__HEAVY_STU__'
+        ? '۴ بخش سنگین استیودنتی'
+        : rotation;
+
+      const newRule = {
+        id: 'custom_' + Date.now(),
+        isBuiltin: false,
+        enabled: true,
+        weight,
+        stage: stageVal === 'extern' ? 'اکسترنی' : 'استیودنتی',
+        title,
+        description: `شرط سفارشی: ${condition === 'in' ? 'حضور' : 'عدم حضور'} «${rotLabel}» در ماه‌های ${monthLabels}`,
+        rotation,
+        condition,
+        months: selectedMonths
+      };
+
+      state.rules.push(newRule);
+      saveState();
+      document.getElementById('custom-rule-form').reset();
+      document.querySelectorAll('.new-rule-month-cb').forEach(cb => cb.checked = false);
+      renderScoringTab();
+      updateHeaderSummary();
+      showToast('معیار جدید با موفقیت به موتور امتیازدهی اضافه شد');
+    }
+
+    function deleteCustomRule(ruleId) {
+      state.rules = state.rules.filter(r => r.id !== ruleId);
+      saveState();
+      renderScoringTab();
+      updateHeaderSummary();
+      showToast('معیار سفارشی حذف شد', 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. TAB 3 RENDERING: 16-MEMBER VOTING & CONSENSUS
+    // -------------------------------------------------------------------------
+    function syncDraftBallotWithActiveMember() {
+      const member = state.members.find(m => m.id === state.activeMemberId) || state.members[0];
+      if (member && Array.isArray(member.ballot) && member.ballot.length === 12) {
+        state.draftBallot = [...member.ballot];
+      } else {
+        const { ranked } = calculateAllLineScores();
+        state.draftBallot = ranked.map(r => r.lineNumber);
+      }
+    }
+
+    function renderVotingTab() {
+      renderMembersRoster();
+      renderBallotRanker();
+      renderConsensusPanel();
+    }
+
+    function renderMembersRoster() {
+      const grid = document.getElementById('members-roster-grid');
+      grid.innerHTML = state.members.map(m => {
+        const isActive = m.id === state.activeMemberId;
+        const hasVoted = Array.isArray(m.ballot) && m.ballot.length === 12;
+
+        return `
+          <div onclick="selectActiveMember(${m.id})" class="cursor-pointer rounded-xl p-2.5 border transition flex flex-col justify-between ${
+            isActive
+              ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+              : hasVoted
+              ? 'bg-emerald-50/70 text-slate-800 border-emerald-200 hover:border-emerald-400'
+              : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-300'
+          }">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-extrabold truncate" title="${m.name}">${m.name}</span>
+              <button onclick="event.stopPropagation(); promptRenameMember(${m.id})" title="تغییر نام عضو" class="p-1 rounded hover:bg-black/10 transition shrink-0">
+                <svg class="w-3.5 h-3.5 ${isActive ? 'text-blue-200' : 'text-slate-400'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </button>
+            </div>
+            <div class="mt-2 flex items-center justify-between">
+              <span class="text-[10px] font-bold ${
+                isActive ? 'text-blue-100' : hasVoted ? 'text-emerald-700' : 'text-slate-400'
+              }">
+                ${hasVoted ? `✓ رأی اول: لاین ${toPersianDigits(m.ballot[0])}` : 'در انتظار رأی'}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectActiveMember(memberId) {
+      state.activeMemberId = memberId;
+      syncDraftBallotWithActiveMember();
+      saveState();
+      renderVotingTab();
+    }
+
+    function promptRenameMember(memberId) {
+      const member = state.members.find(m => m.id === memberId);
+      if (!member) return;
+      // Inline clean input modal via score-modal to avoid native prompt/alert
+      const modal = document.getElementById('score-modal');
+      document.getElementById('score-modal-title').textContent = `ویرایش نام عضو شماره ${toPersianDigits(memberId)}`;
+      document.getElementById('score-modal-body').innerHTML = `
+        <form onsubmit="submitMemberRename(event, ${memberId})" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">نام و نام خانوادگی عضو گروه:</label>
+            <input type="text" id="rename-member-input" value="${member.name}" required class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-blue-500" />
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition">
+              ذخیره نام
+            </button>
+          </div>
+        </form>
+      `;
+      modal.classList.remove('hidden');
+      setTimeout(() => document.getElementById('rename-member-input')?.focus(), 50);
+    }
+
+    function submitMemberRename(e, memberId) {
+      e.preventDefault();
+      const val = document.getElementById('rename-member-input').value.trim();
+      if (val) {
+        const member = state.members.find(m => m.id === memberId);
+        if (member) member.name = val;
+        saveState();
+        renderVotingTab();
+        showToast('نام عضو گروه به‌روزرسانی شد');
+      }
+      closeScoreModal();
+    }
+
+    let dragSrcIdx = null;
+
+    function renderBallotRanker() {
+      const member = state.members.find(m => m.id === state.activeMemberId);
+      document.getElementById('active-voter-title').textContent = member ? member.name : 'عضو ۱';
+
+      const { byLineIdx } = calculateAllLineScores();
+      const container = document.getElementById('ballot-list-container');
+
+      container.innerHTML = state.draftBallot.map((lineNum, posIdx) => {
+        const scoreObj = byLineIdx[lineNum - 1];
+        const extLeaveIdx = state.externData[lineNum - 1].indexOf('مرخصی');
+        const extLeaveMonth = extLeaveIdx >= 0 ? MONTHS[extLeaveIdx] : '-';
+        const stuStart = state.studentData[lineNum - 1][0];
+
+        return `
+          <div
+            draggable="true"
+            ondragstart="handleBallotDragStart(event, ${posIdx})"
+            ondragover="handleBallotDragOver(event)"
+            ondragleave="handleBallotDragLeave(event)"
+            ondrop="handleBallotDrop(event, ${posIdx})"
+            class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-blue-400 transition cursor-move select-none"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black tabular-nums shrink-0 ${
+                posIdx === 0
+                  ? 'bg-emerald-600 text-white'
+                  : posIdx < 3
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-200 text-slate-700'
+              }">
+                ${toPersianDigits(posIdx + 1)}
+              </span>
+
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs sm:text-sm font-black text-slate-900">لاین ${toPersianDigits(lineNum)}</span>
+                  <span class="text-[11px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md tabular-nums">امتیاز معیارها: ${toPersianDigits(scoreObj.normalizedScore)}٪</span>
+                </div>
+                <div class="text-[11px] text-slate-500 truncate mt-0.5">
+                  شروع استیودنتی: ${formatBadgeLabel(stuStart)} • مرخصی اکسترنی: ${extLeaveMonth}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="moveBallotItem(${posIdx}, -1)" ${posIdx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-30 transition" title="انتقال به بالا">
+                <svg class="w-3.5 h-3.5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                </svg>
+              </button>
+              <button onclick="moveBallotItem(${posIdx}, 1)" ${posIdx === 11 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-30 transition" title="انتقال به پایین">
+                <svg class="w-3.5 h-3.5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function moveBallotItem(idx, delta) {
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= 12) return;
+      const temp = state.draftBallot[idx];
+      state.draftBallot[idx] = state.draftBallot[targetIdx];
+      state.draftBallot[targetIdx] = temp;
+      renderBallotRanker();
+    }
+
+    function handleBallotDragStart(e, idx) {
+      dragSrcIdx = idx;
+      e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function handleBallotDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over');
+    }
+
+    function handleBallotDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+
+    function handleBallotDrop(e, targetIdx) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      if (dragSrcIdx === null || dragSrcIdx === targetIdx) return;
+      const moved = state.draftBallot.splice(dragSrcIdx, 1)[0];
+      state.draftBallot.splice(targetIdx, 0, moved);
+      dragSrcIdx = null;
+      renderBallotRanker();
+    }
+
+    function copySmartRankingToBallot() {
+      const { ranked } = calculateAllLineScores();
+      state.draftBallot = ranked.map(r => r.lineNumber);
+      renderBallotRanker();
+      showToast('ترتیب فعلی رتبه‌بندی هوشمند کپی شد', 'info');
+    }
+
+    function saveCurrentMemberVote() {
+      const member = state.members.find(m => m.id === state.activeMemberId);
+      if (!member) return;
+      member.ballot = [...state.draftBallot];
+      saveState();
+      updateHeaderSummary();
+      renderVotingTab();
+      showToast(`رأی ${member.name} با موفقیت ثبت شد!`);
+    }
+
+    function clearCurrentMemberVote() {
+      const member = state.members.find(m => m.id === state.activeMemberId);
+      if (!member) return;
+      member.ballot = null;
+      syncDraftBallotWithActiveMember();
+      saveState();
+      updateHeaderSummary();
+      renderVotingTab();
+      showToast(`رأی ${member.name} پاک شد`, 'info');
+    }
+
+    function renderConsensusPanel() {
+      const { totalVoters, ranked } = calculateGroupConsensus();
+      document.getElementById('consensus-voters-badge').textContent = `${toPersianDigits(totalVoters)} از ۱۶ رأی ثبت شده`;
+
+      const container = document.getElementById('consensus-results-container');
+      if (totalVoters === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+            <div class="text-3xl mb-2">🗳️</div>
+            <h4 class="text-sm font-extrabold text-slate-800">هنوز رأیی ثبت نشده است</h4>
+            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto leading-relaxed">
+              از ستون سمت راست، اولویت‌بندی اعضای گروه را مرتب کرده و دکمه «ثبت نهایی اولویت‌بندی این عضو» را بزنید تا نتیجه اجماع ۱۶ نفر به‌صورت زنده محاسبه شود.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const maxPossibleBorda = totalVoters * 12;
+
+      container.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                <th class="py-2.5 px-3 font-extrabold">اولویت نهایی</th>
+                <th class="py-2.5 px-3 font-extrabold">شماره لاین</th>
+                <th class="py-2.5 px-3 font-extrabold text-center">امتیاز کل گروه</th>
+                <th class="py-2.5 px-3 font-extrabold text-center">تعداد رأی اول</th>
+                <th class="py-2.5 px-3 font-extrabold text-center">میانگین رتبه</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${ranked.map(row => {
+                const pct = Math.round((row.bordaPoints / maxPossibleBorda) * 100);
+                const isTop3 = row.finalRank <= 3;
+                return `
+                  <tr class="${isTop3 ? 'bg-emerald-50/40' : 'hover:bg-slate-50'}">
+                    <td class="py-2.5 px-3 font-black tabular-nums">
+                      <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg ${
+                        row.finalRank === 1
+                          ? 'bg-emerald-600 text-white'
+                          : isTop3
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-slate-200 text-slate-700'
+                      }">
+                        ${toPersianDigits(row.finalRank)}
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-3 font-black text-slate-900 text-sm">لاین ${toPersianDigits(row.lineNumber)}</td>
+                    <td class="py-2.5 px-3 text-center">
+                      <span class="font-black text-blue-700 tabular-nums">${toPersianDigits(row.bordaPoints)}</span>
+                      <span class="text-[10px] text-slate-400 mr-1">(${toPersianDigits(pct)}٪)</span>
+                    </td>
+                    <td class="py-2.5 px-3 text-center font-bold tabular-nums">
+                      ${row.firstPlaceVotes > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${toPersianDigits(row.firstPlaceVotes)} نفر</span>` : '-'}
+                    </td>
+                    <td class="py-2.5 px-3 text-center font-bold text-slate-600 tabular-nums">${toPersianDigits(row.avgRank)}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. SHARE / MERGE & EXPORT FUNCTIONS
+    // -------------------------------------------------------------------------
+    function openMergeModal() {
+      const payload = {
+        members: state.members.filter(m => Array.isArray(m.ballot) && m.ballot.length === 12)
+      };
+      document.getElementById('export-ballots-text').value = JSON.stringify(payload);
+      document.getElementById('import-ballots-text').value = '';
+      document.getElementById('merge-modal').classList.remove('hidden');
+    }
+
+    function closeMergeModal() {
+      document.getElementById('merge-modal').classList.add('hidden');
+    }
+
+    function copyBallotsCode() {
+      const textarea = document.getElementById('export-ballots-text');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('کد آرا در حافظه کپی شد! می‌توانید در گروه بفرستید');
+      } catch (e) {
+        showToast('خطا در کپی خودکار؛ لطفاً متن را دستی کپی کنید', 'error');
+      }
+    }
+
+    function mergeImportedBallots() {
+      const raw = document.getElementById('import-ballots-text').value.trim();
+      if (!raw) {
+        showToast('لطفاً ابتدا کد دریافتی را جای‌گذاری کنید', 'error');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        const incoming = parsed.members || [];
+        let mergedCount = 0;
+        incoming.forEach(inc => {
+          if (inc.id >= 1 && inc.id <= 16 && Array.isArray(inc.ballot) && inc.ballot.length === 12) {
+            const target = state.members.find(m => m.id === inc.id);
+            if (target) {
+              target.name = inc.name || target.name;
+              target.ballot = inc.ballot;
+              mergedCount++;
+            }
+          }
+        });
+        if (mergedCount === 0) {
+          showToast('هیچ رأی معتبری در کد وارد شده یافت نشد', 'error');
+          return;
+        }
+        saveState();
+        syncDraftBallotWithActiveMember();
+        updateHeaderSummary();
+        renderVotingTab();
+        closeMergeModal();
+        showToast(`رأی ${toPersianDigits(mergedCount)} عضو با موفقیت ادغام شد!`);
+      } catch (e) {
+        showToast('فرمت کد وارد شده معتبر نیست', 'error');
+      }
+    }
+
+    function exportConfigJSON() {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({
+        rules: state.rules,
+        members: state.members
+      }, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute('href', dataStr);
+      a.setAttribute('download', 'clinical-lines-config.json');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('فایل تنظیمات و معیارها دانلود شد');
+    }
+
+    function exportConsensusCSV() {
+      const { totalVoters, ranked } = calculateGroupConsensus();
+      if (totalVoters === 0) {
+        showToast('ابتدا حداقل یک رأی ثبت کنید تا خروجی آماده شود', 'error');
+        return;
+      }
+      const rows = [
+        ['اولویت نهایی گروه', 'شماره لاین', 'مجموع امتیاز Borda', 'تعداد رأی اول', 'میانگین رتبه']
+      ];
+      ranked.forEach(r => {
+        rows.push([r.finalRank, `لاین ${r.lineNumber}`, r.bordaPoints, r.firstPlaceVotes, r.avgRank]);
+      });
+      const csvContent = '\uFEFF' + rows.map(e => e.join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'group-16-consensus-result.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('فایل اکسل (CSV) نتیجه نهایی گروه دانلود شد');
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. TAB 4 RENDERING: 12x12 DATA EDITOR
+    // -------------------------------------------------------------------------
+    function setEditorStage(stage) {
+      state.editorStage = stage;
+      const extBtn = document.getElementById('ed-btn-extern');
+      const stuBtn = document.getElementById('ed-btn-student');
+      if (stage === 'extern') {
+        extBtn.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+        extBtn.classList.remove('text-slate-600');
+        stuBtn.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+        stuBtn.classList.add('text-slate-600');
+      } else {
+        stuBtn.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+        stuBtn.classList.remove('text-slate-600');
+        extBtn.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+        extBtn.classList.add('text-slate-600');
+      }
+      renderEditorTab();
+    }
+
+    function renderEditorTab() {
+      const isExtern = state.editorStage === 'extern';
+      const matrix = isExtern ? state.externData : state.studentData;
+      const options = isExtern ? EXTERN_ROTATION_OPTIONS : STUDENT_ROTATION_OPTIONS;
+
+      const table = document.getElementById('editor-table');
+      let html = `
+        <thead>
+          <tr class="bg-slate-900 text-white">
+            <th class="px-3 py-2.5 text-center border-l border-slate-700">لاین</th>
+            ${MONTHS.map(m => `<th class="px-2 py-2.5 text-center border-l border-slate-700 min-w-[105px]">${m}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+      `;
+
+      matrix.forEach((row, rIdx) => {
+        html += `<tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-black text-center bg-slate-100 border-l border-slate-200 tabular-nums">لاین ${toPersianDigits(rIdx + 1)}</td>
+          ${row.map((val, cIdx) => `
+            <td class="p-1.5 border-l border-slate-100">
+              <select onchange="handleCellEdit('${state.editorStage}', ${rIdx}, ${cIdx}, this.value)" class="w-full text-[11px] font-semibold bg-white border border-slate-200 rounded-lg px-1.5 py-1.5 focus:outline-none focus:border-blue-500">
+                ${options.map(opt => `<option value="${opt}" ${opt === val ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </td>
+          `).join('')}
+        </tr>`;
+      });
+
+      table.innerHTML = html + '</tbody>';
+    }
+
+    function handleCellEdit(stage, lineIdx, monthIdx, newVal) {
+      if (stage === 'extern') {
+        state.externData[lineIdx][monthIdx] = newVal;
+      } else {
+        state.studentData[lineIdx][monthIdx] = newVal;
+      }
+      saveState();
+      updateHeaderSummary();
+      showToast('تغییر در جدول ذخیره شد و امتیازات به‌روز شدند');
+    }
+
+    function resetRotationDataToDefault() {
+      state.studentData = JSON.parse(JSON.stringify(DEFAULT_STUDENT_DATA));
+      state.externData = JSON.parse(JSON.stringify(DEFAULT_EXTERN_DATA));
+      saveState();
+      renderEditorTab();
+      updateHeaderSummary();
+      showToast('جداول به داده‌های اصلی PDF بازنشانی شدند');
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. MODAL: LINE SCORE BREAKDOWN & QUICK GUIDE
+    // -------------------------------------------------------------------------
+    function openScoreModal(lineIdx) {
+      const modal = document.getElementById('score-modal');
+      const titleEl = document.getElementById('score-modal-title');
+      const bodyEl = document.getElementById('score-modal-body');
+
+      if (lineIdx === null) {
+        titleEl.textContent = 'راهنمای استفاده گروهی (۱۶ نفر)';
+        bodyEl.innerHTML = `
+          <div class="space-y-3 text-slate-700 leading-relaxed">
+            <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+              <div class="font-extrabold text-blue-950 mb-1">مرحله ۱: بررسی جدول ۲۴ ماهه</div>
+              <p class="text-xs">در تب اول، برنامه هر ۱۲ لاین از بهمن استیودنتی تا دی اکسترنی کنار هم قرار گرفته است. با فیلتر سریع می‌توانید جایگاه مرخصی و بخش‌های ماژور را ببینید.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-teal-50 border border-teal-200">
+              <div class="font-extrabold text-teal-950 mb-1">مرحله ۲: تنظیم وزن معیارها</div>
+              <p class="text-xs">در تب دوم، همه ۹ معیار شما با ضرایب پیشنهادی تنظیم شده‌اند. هر زمان شرط جدیدی به ذهنتان رسید از فرم پایین همان تب اضافه کنید.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
+              <div class="font-extrabold text-indigo-950 mb-1">مرحله ۳: رأی‌گیری ۱۶ نفر و تجمیع خودکار</div>
+              <p class="text-xs">در تب سوم، هر عضو گروه اولویت ۱ تا ۱۲ خود را می‌چیند. اگر هم‌زمان روی گوشی‌های خودتان رأی می‌دهید، با دکمه «اشتراک‌گذاری / تجمیع آرای بچه‌ها» کد رأی خود را بفرستید تا در یک فایل ادغام شود.</p>
+            </div>
+          </div>
+        `;
+        modal.classList.remove('hidden');
+        return;
+      }
+
+      const { byLineIdx } = calculateAllLineScores();
+      const scoreObj = byLineIdx[lineIdx];
+
+      titleEl.textContent = `تحلیل کامل امتیازات لاین ${toPersianDigits(scoreObj.lineNumber)} — امتیاز کل: ${toPersianDigits(scoreObj.normalizedScore)}٪ (رتبه #${toPersianDigits(scoreObj.rank)})`;
+
+      bodyEl.innerHTML = `
+        <div class="space-y-2.5">
+          ${scoreObj.breakdown.map(b => {
+            if (!b.enabled) return '';
+            const ratio = b.max > 0 ? b.earned / b.max : 0;
+            const badgeStyle = ratio >= 0.75
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+              : ratio > 0
+              ? 'bg-amber-100 text-amber-800 border-amber-200'
+              : 'bg-rose-100 text-rose-800 border-rose-200';
+
+            return `
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start justify-between gap-3">
+                <div>
+                  <div class="font-extrabold text-slate-900 text-xs">${b.title}</div>
+                  <div class="text-[11px] text-slate-600 mt-1">${b.note}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg border text-xs font-black tabular-nums shrink-0 ${badgeStyle}">
+                  ${toPersianDigits(b.earned)} / ${toPersianDigits(b.max)}
+                </span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function closeScoreModal() {
+      document.getElementById('score-modal').classList.add('hidden');
+    }
+
+    // -------------------------------------------------------------------------
+    // 13. INITIALIZATION
+    // -------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateHeaderSummary();
+      renderTimeline();
+    });
+  </script>
+</body>
+</html>
